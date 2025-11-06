@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Sony Z190 — Color Bars Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; margin:24px; background:#0b0c10; color:#eaeaea; }
+    .card { background:#15171c; padding:20px; border-radius:16px; box-shadow:0 8px 24px rgba(0,0,0,.35); max-width:560px; }
+    h1 { font-size:20px; margin:0 0 12px; }
+    .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    button { padding:12px 16px; border-radius:12px; border:0; cursor:pointer; font-weight:600; background:#222632; color:#fff; }
+    button:hover { filter:brightness(1.08); }
+    .on { background:#2b7a2b; } .off { background:#8b2b2b; }
+    .muted { opacity:.6; }
+    .status { margin-top:12px; font-size:14px; color:#c9d1d9; }
+    .small { font-size:12px; opacity:.8; }
+    code { background:#0f1115; padding:2px 6px; border-radius:6px; }
+    .ok { color:#5ad17a; } .err { color:#ff6b6b; }
+  </style>
+  <script src="./savona.min.js"></script>
+</head>
+<body>
+  <div class="card">
+    <h1>Sony PXW-Z190 — Color Bars (ON/OFF)</h1>
+    <div class="row" style="margin:12px 0 8px;">
+      <button id="btn-on" class="on">Color Bars ON</button>
+      <button id="btn-off" class="off">Color Bars OFF</button>
+      <span id="lamp" class="small muted">Estado: <span id="state">Desconhecido</span></span>
+    </div>
+    <div class="status" id="log">Inicializando…</div>
+    <div class="small" style="margin-top:8px;">
+      Abra este painel via <code>http://localhost:3000</code>. O servidor local fará proxy para a câmera.
+    </div>
+  </div>
+
+  <script>
+    var client = new savona.client();
+    var logEl = document.getElementById("log");
+    var stateEl = document.getElementById("state");
+    var lampEl = document.getElementById("lamp");
+    var btnOn = document.getElementById("btn-on");
+    var btnOff = document.getElementById("btn-off");
+    var currentType = null;
+
+    function log(m, cls) { logEl.innerHTML = (cls ? '<span class="'+cls+'">'+m+'</span>' : m); }
+    function setButtons(disabled) {
+      btnOn.disabled = btnOff.disabled = !!disabled;
+      if (disabled) { btnOn.classList.add("muted"); btnOff.classList.add("muted"); }
+      else { btnOn.classList.remove("muted"); btnOff.classList.remove("muted"); }
+    }
+
+    function refreshStatus() {
+      try {
+        var names = {"Camera.ColorBar.Enabled":["*"], "Camera.ColorBar.Type":["*"]};
+        client.property.GetValue({
+          params: names,
+          onresponse: function(resp) {
+            var data = (resp && (resp.result || resp.error)) || null;
+            if (!data) return;
+            try {
+              var enabled = data["Camera.ColorBar.Enabled"];
+              currentType = data["Camera.ColorBar.Type"];
+              if (enabled === true || enabled === "true" || enabled === "On" || enabled === "ON") {
+                stateEl.textContent = "ON"; lampEl.classList.remove("muted"); lampEl.classList.add("ok");
+              } else {
+                stateEl.textContent = "OFF"; lampEl.classList.remove("ok"); lampEl.classList.add("muted");
+              }
+              log("Status atualizado.");
+            } catch(e) { log("Falha ao interpretar status: " + e, "err"); }
+          }
+        });
+      } catch(e) { log("Erro ao consultar status: " + e, "err"); }
+    }
+
+    function setColorBars(on) {
+      setButtons(true);
+      try {
+        var params = { "Camera.ColorBar.Enabled": !!on };
+        if (currentType != null) params["Camera.ColorBar.Type"] = currentType;
+        client.property.SetValue({
+          params: params,
+          onresponse: function(resp) {
+            setButtons(false);
+            var err = resp && resp.error;
+            if (err) log("Erro ao enviar: " + JSON.stringify(err), "err");
+            else { log("Comando enviado. Atualizando status…"); setTimeout(refreshStatus, 400); }
+          }
+        });
+      } catch(e) { setButtons(false); log("Erro ao enviar comando: " + e, "err"); }
+    }
+
+    btnOn.addEventListener("click", function() { setColorBars(true); });
+    btnOff.addEventListener("click", function() { setColorBars(false); });
+
+    // Conectar e assinar notificações na mesma origem (servida via proxy)
+    try {
+      client.connect();
+      client.onnotify = function(evt) {
+        try {
+          var payload = evt && (evt.result || evt.error);
+          if (!payload) return;
+          var p = payload["Notify.Property"] || payload["Notify.Properties"];
+          if (p && (p["Camera.ColorBar.Enabled"] !== undefined || p["Camera.ColorBar.Type"] !== undefined)) refreshStatus();
+        } catch(e) {}
+      };
+      client.notify.Subscribe({ params: ["Notify.Property","Notify.Properties","Notify.Process"] });
+      log("Conectado. Buscando status…");
+      refreshStatus();
+    } catch(e) { log("Falha ao conectar: " + e, "err"); }
+  </script>
+</body>
+</html>

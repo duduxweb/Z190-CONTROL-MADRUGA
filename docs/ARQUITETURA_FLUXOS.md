@@ -1,28 +1,17 @@
-# Arquitetura e fluxos — Z190-CONTROL-MADRUGA
+# Arquitetura e fluxos — Z190 Control Madruga
 
-Estado: **inventário inicial, arquitetura não confirmada**. O README não estava acessível nesta consulta ou não forneceu base suficiente. Não inferir arquitetura a partir do nome do repositório.
-Fonte: https://github.com/duduxweb/Z190-CONTROL-MADRUGA
+Documentação 1.0 · 13/11/2026 · [HTML interativo](fluxos.html)
 
-## Etapa 1 — Levantamento
-- Repositório identificado no GitHub conectado.
-- Hipótese/contexto a conferir: Controle de câmera Sony Z190; verificar protocolo, interface, dependências e ambiente real.
-- Pendente: ler árvore do código, documentação técnica, workflows, configuração de execução e eventuais arquivos de projeto no Drive.
+## Etapa 1 · Inventário
 
-## Etapa 2 — Fluxos
-- **Entrada:** não confirmada.
-- **Processamento:** não confirmado.
-- **Saída:** não confirmada.
-- **Integrações e fontes da verdade:** não confirmadas.
-- **Deploy e execução real:** não verificados.
+Base de código `434392f99b2dbc4060f30182bb948f600eeb721c`. Código contém configuração, controle de execução, eventos e mapeamento MIDI.
 
-## Índice e verificação
-- [x] Repositório localizado
-- [ ] Arquitetura validada em fonte técnica
-- [ ] Fluxo ponta a ponta documentado com evidências
-- [ ] Estado de deploy/execução conferido
+## Etapa 2 · Fluxo e estado
 
-## Etapa 3 — Reservada
-Sem otimização ou mudanças de código neste momento.
+Painel ou entrada MIDI → Servidor Express e processos Node/Playwright → Web Remote e eventos devolvidos ao painel.
+
+Confirmar checkout efetivo no NB e distinguir a implantação de Z190 Control Pro. Sem executar comandos de câmera.
 
 ## Histórico
-- 2026-11-13: inventário preliminar; lacunas explicitadas.
+
+- 1.0 · Primeira revisão do mapa navegável e registro das evidências e lacunas.
